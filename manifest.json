@@ -1,14 +1,15 @@
 {
   "name": "M.A.S Cosmétique",
   "short_name": "M.A.S",
-  "description": "Gestion de boutique : produits, ventes et bénéfices",
-  "start_url": "./",
+  "description": "Gestion des produits, des ventes et des bénéfices de la boutique M.A.S Cosmétique",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4eff7",
-  "theme_color": "#5b2a5e",
+  "background_color": "#f6f1f4",
+  "theme_color": "#b0236b",
+  "lang": "fr",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ]
 }
