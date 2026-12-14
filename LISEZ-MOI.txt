@@ -1,0 +1,45 @@
+M.A.S COSMÉTIQUE — Application de gestion de boutique
+=====================================================
+
+CONTENU DU DOSSIER
+  index.html      l'application
+  manifest.json   permet de l'installer comme un logiciel
+  sw.js           permet de l'utiliser SANS Internet
+  icon-192.png / icon-512.png   icônes
+  lib/            outils de scan et de PDF (à envoyer aussi sur GitHub, dossier compris)
+
+MISE EN LIGNE (GitHub Pages) — une seule fois
+  1. Sur GitHub, créez un dépôt (ex. : mas-cosmetique), puis « Add file > Upload files ».
+  2. Envoyez TOUS les fichiers de ce dossier (pas le zip) puis « Commit changes ».
+  3. Settings > Pages > Source : « Deploy from a branch », branche main, dossier / (root) > Save.
+  4. Après 1 à 2 minutes, l'adresse apparaît : https://VOTRE-NOM.github.io/mas-cosmetique/
+
+INSTALLATION SUR L'ORDINATEUR DE LA CLIENTE (avec Internet, une seule fois)
+  1. Ouvrir l'adresse dans Google Chrome (ou Edge).
+  2. Cliquer sur l'icône « Installer » à droite de la barre d'adresse
+     (ou menu ⋮ > « Installer M.A.S Cosmétique »).
+  3. L'application s'ouvre dans sa propre fenêtre, avec une icône sur le Bureau.
+  Ensuite elle fonctionne sans connexion.
+
+PREMIER USAGE
+  - Paramètres : nom, logo, image de fond, vendeurs, code propriétaire (facultatif).
+  - Produits : ajouter chaque produit avec prix d'achat, prix de vente et stock.
+  - Vendre : chercher le produit, choisir le vendeur, valider.
+  - Rapports : jour, semaine, mois, année ; cliquer sur une ligne pour voir le détail.
+
+SCAN DES CODES-BARRES
+  - Douchette USB (la plus simple) : cliquer dans la barre de recherche, scanner : le code s'écrit seul.
+  - Caméra : bouton « 📷 Scanner » (Accueil, Vendre, Produits). Elle demande l'autorisation la 1re fois.
+    La caméra fonctionne sur l'adresse en https (GitHub Pages), pas en ouvrant le fichier directement.
+  - Ajouter un produit : Produits > « Scanner pour ajouter ». Le nom est cherché sur Internet
+    (bases ouvertes Open Beauty Facts / Open Food Facts) : on le valide ou on le corrige, puis on
+    remplit prix et stock. Si le nom est introuvable, ou sans Internet, on le tape une seule fois :
+    il reste lié au code. Ensuite, scanner ce code dans « Vendre » ajoute le produit au panier.
+
+IMPORTANT
+  - Les données restent dans le navigateur de CET ordinateur. Toujours utiliser le même
+    navigateur et la même adresse. Ne pas vider les « données de navigation ».
+  - Faire une SAUVEGARDE chaque semaine (Paramètres > Sauvegarder) et garder le fichier
+    sur une clé USB. Pour changer d'ordinateur : Restaurer ce fichier.
+  - Pour une mise à jour de l'application : remplacer les fichiers sur GitHub ;
+    les données de la cliente ne sont pas touchées.
