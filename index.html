@@ -75,8 +75,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' GNF';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let tab='vente',cart=[],q='',rp={type:'jour',date:dk(Date.now())};
-const TABS=[['vente','Vente'],['produits','Produits'],['rapports','Rapports'],['situation','Situation'],['commande','Commande'],['reglages','Réglages']];
+let tab='accueil',cart=[],q='',rp={type:'jour',date:dk(Date.now())};
+const TABS=[['accueil','Accueil'],['vente','Vente'],['produits','Produits'],['rapports','Rapports'],['situation','Situation'],['commande','Commande'],['reglages','Réglages']];
 
 function head(){
   $('nm').textContent=D.shop;document.title=D.shop;
@@ -85,20 +85,31 @@ function head(){
   $('nav').innerHTML=TABS.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
 }
 function go(t){tab=t;q='';render()}
-function render(){head();({vente,produits,rapports,situation,commande,reglages})[tab]()}
+function render(){head();({accueil,vente,produits,rapports,situation,commande,reglages})[tab]()}
+
+/* ---------- ACCUEIL ---------- */
+function accueil(){
+  const td=dk(Date.now()),J=D.sales.filter(s=>dk(s.t)==td).sort((a,b)=>b.t-a.t),bas=D.products.filter(p=>p.st<=D.seuil);
+  const ca=J.reduce((t,s)=>t+s.q*s.pu,0),ben=J.reduce((t,s)=>t+s.q*(s.pu-s.pa),0),nb=J.reduce((t,s)=>t+s.q,0);
+  $('v').innerHTML=`<div class="card"><h2>Bienvenue chez ${esc(D.shop)}</h2><p>${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+  <div class="sum"><div><span>Ventes aujourd’hui</span><strong>${fmt(ca)}</strong></div><div><span>Bénéfice aujourd’hui</span><strong class="profit">${fmt(ben)}</strong></div><div><span>Articles vendus</span><strong>${nb}</strong></div><div><span>Produits en stock bas</span><strong class="${bas.length?'low':''}">${bas.length}</strong></div></div>
+  <div class="row"><button class="btn" onclick="go('vente')">Nouvelle vente</button><button class="btn alt" onclick="go('produits')">Produits</button><button class="btn alt" onclick="go('rapports')">Rapports</button><button class="btn alt" onclick="go('situation')">Situation</button><button class="btn alt" onclick="go('commande')">Commande</button></div></div>
+  ${bas.length?`<div class="card"><h2>Stock bas</h2><div class="tw"><table><tr><th>Produit</th><th>Stock</th></tr>${bas.slice(0,8).map(p=>`<tr><td>${esc(p.n)}</td><td class="low">${p.st}</td></tr>`).join('')}</table></div><p><a class="l" onclick="go('commande')">Préparer une commande</a></p></div>`:''}
+  <div class="card"><h2>Ventes du jour</h2>${J.length?`<div class="tw"><table><tr><th>Heure</th><th>Vendeur</th><th>Produit</th><th>Qté</th><th>Montant</th></tr>${J.slice(0,8).map(s=>`<tr><td>${new Date(s.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.s)}</td><td>${esc(s.n)}</td><td>${s.q}</td><td>${fmt(s.q*s.pu)}</td></tr>`).join('')}</table></div>`:'<div class="empty">Aucune vente aujourd’hui.</div>'}</div>`;
+}
 
 /* ---------- VENTE ---------- */
 function vente(){
   if(!D.sellers.includes(D.cur))D.cur=D.sellers[0]||'';
   const total=cart.reduce((a,l)=>a+l.q*l.pu,0);
   $('v').innerHTML=`<div class="card"><div class="row"><label>Vendeur : <select id="sel" onchange="D.cur=this.value;save()">${D.sellers.map(s=>`<option ${s==D.cur?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
-  <input id="q" placeholder="Rechercher un produit…" value="${esc(q)}" oninput="q=this.value;list()" style="width:100%;margin-bottom:10px">
+  <input id="q" placeholder="Rechercher un produit…" value="${esc(q)}" oninput="q=this.value;vl()" style="width:100%;margin-bottom:10px">
   <div class="grid" id="gl"></div></div>
   <div class="card"><h2>Panier</h2>${cart.length?`<div class="tw"><table><tr><th>Produit</th><th>Quantité</th><th>Prix</th><th>Total</th><th></th></tr>${cart.map((l,i)=>`<tr><td>${esc(l.n)}</td><td><button class="btn alt" onclick="qty(${i},-1)" aria-label="Moins">−</button> ${l.q} <button class="btn alt" onclick="qty(${i},1)" aria-label="Plus">+</button></td><td>${fmt(l.pu)}</td><td>${fmt(l.q*l.pu)}</td><td><button class="btn alt" onclick="cart.splice(${i},1);vente()">Retirer</button></td></tr>`).join('')}</table></div>
   <p><strong>Total : ${fmt(total)}</strong></p><button class="btn" onclick="valider()">Valider la vente</button>`:'<div class="empty">Touchez un produit pour l’ajouter à la vente.</div>'}</div>`;
-  list();
+  vl();
 }
-function list(){
+function vl(){
   const t=q.toLowerCase(),r=D.products.filter(p=>p.n.toLowerCase().includes(t));
   $('gl').innerHTML=r.length?r.map(p=>`<button class="prod" onclick="add('${p.id}')"><b>${esc(p.n)}</b>${fmt(p.pv)}<br><small class="${p.st<=D.seuil?'low':''}">Stock : ${p.st}</small></button>`).join(''):`<div class="empty">${D.products.length?'Aucun produit trouvé.':'Aucun produit. Ajoutez-en dans l’onglet Produits.'}</div>`;
 }
@@ -215,6 +226,7 @@ function reglages(){
   <div class="row"><label>Image de fond : <input type="file" accept="image/*" onchange="im(this,1280,'jpeg','bg')"></label>${D.bg?'<button class="btn alt" onclick="D.bg=\'\';save();reglages();head()">Retirer</button>':''}</div></div>
   <div class="card"><h2>Vendeurs</h2><div class="row">${D.sellers.map((s,i)=>`<span>${esc(s)} <a class="l" onclick="delSel(${i})">retirer</a></span>`).join(' · ')}</div>
   <div class="row"><input id="ns" placeholder="Nom du vendeur"><button class="btn" onclick="addSel()">Ajouter</button></div></div>
+  <div class="card"><h2>Remise à zéro</h2><p>Utile après des essais. Faites une sauvegarde avant.</p><div class="row"><button class="btn alt" onclick="ask('Effacer toutes les ventes ? Le stock ne change pas.',()=>{D.sales=[];save();toast('Ventes effacées.')})">Effacer toutes les ventes</button><button class="btn alt" onclick="ask('Effacer tous les produits ET toutes les ventes ?',()=>{D.products=[];D.sales=[];D.order={sup:'',q:{}};save();toast('Tout est effacé.')})">Tout effacer</button></div></div>
   <div class="card"><h2>Sauvegarde</h2><p>Les données restent dans le navigateur de cet appareil. Copiez la sauvegarde et gardez-la dans un fichier ou un message.</p>
   <div class="row"><button class="btn" onclick="exp()">Afficher la sauvegarde</button></div><textarea id="bk" readonly placeholder="La sauvegarde apparaît ici."></textarea>
   <p>Pour restaurer, collez une sauvegarde ici :</p><textarea id="rs"></textarea><button class="btn alt" onclick="imp()">Restaurer</button></div>`;
