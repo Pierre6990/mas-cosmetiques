@@ -101,9 +101,16 @@ dialog .mb{margin-bottom:14px}
 </div>
 <div id="toast"></div>
 
-<script src="lib/zxing.min.js"></script>
-<script src="lib/jspdf.min.js"></script>
-<script src="lib/autotable.min.js"></script>
+<script>
+/* Charge les outils de scan et de PDF : dossier lib/ ou, à défaut, à côté de index.html */
+(function(){
+  var names=['zxing.min.js','jspdf.min.js','autotable.min.js'],i=0;
+  function next(){if(i>=names.length)return;var n=names[i++];
+    function add(src,fail){var s=document.createElement('script');s.src=src;s.onload=next;s.onerror=fail;document.head.appendChild(s)}
+    add('lib/'+n,function(){add(n,next)});}
+  next();
+})();
+</script>
 <script>
 'use strict';
 /* ============ Données ============ */
