@@ -30,10 +30,21 @@ nav{display:flex;flex-direction:column;gap:3px}
 nav button,.lockbtn{border:0;background:none;text-align:left;padding:12px 14px;border-radius:12px;font:inherit;cursor:pointer;color:rgba(255,255,255,.86);transition:.15s;display:flex;align-items:center;gap:10px}
 nav button:hover,.lockbtn:hover{background:rgba(255,255,255,.12);color:#fff}
 nav button.on{background:#fff;color:var(--c);font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.lockbtn{margin-top:auto;font-size:14px;border:1px solid rgba(255,255,255,.22)}
+.lockbtn{font-size:14px;border:1px solid rgba(255,255,255,.22)}
 /* ---- Contenu ---- */
 main{flex:1;padding:30px 34px;min-width:0;max-width:1320px}
 h2{margin:0 0 18px;font-family:var(--serif);font-size:28px;font-weight:700;color:var(--cd);letter-spacing:.005em}
+/* crédit, filigrane, activation */
+.spacer{flex:1}
+.credit{font-size:12px;line-height:1.5;color:rgba(255,255,255,.72);text-align:center;padding:12px 6px 2px;border-top:1px solid rgba(255,255,255,.16);margin-top:12px}
+.credit b{color:#fff;font-size:13px}
+#wm{position:fixed;inset:0;z-index:50;pointer-events:none;background-repeat:repeat}
+#lic{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:var(--bgdef),var(--bg);overflow:auto}
+#lic .box{background:#fff;border-radius:24px;padding:30px;width:min(560px,100%);box-shadow:0 24px 70px rgba(60,20,45,.22);text-align:center}
+#lic h2{margin:10px 0 6px}
+#lic .id{font-family:Consolas,monospace;font-size:24px;letter-spacing:.08em;background:var(--cl);border:1.5px dashed var(--c);border-radius:14px;padding:14px;margin:10px 0;color:var(--cd);font-weight:700;user-select:all}
+#lic textarea{width:100%;min-height:84px;font:13px Consolas,monospace;padding:10px;border:1.5px solid #e6d8e0;border-radius:12px;resize:vertical}
+#lic img.lg{width:72px;height:72px;border-radius:20px;box-shadow:0 6px 18px rgba(60,20,45,.2)}
 /* en-têtes de page avec boutons */
 .row.sp:has(>h2){margin-bottom:18px}.row.sp>h2{margin:0}
 h3{margin:0 0 12px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--txt)}
@@ -135,7 +146,9 @@ dialog .mb{margin-bottom:16px}
   <aside class="noprint">
     <div class="brand"><img id="logo" alt=""><b id="shopname"></b></div>
     <nav id="nav"></nav>
+    <div class="spacer"></div>
     <button class="lockbtn" id="lockbtn"></button>
+    <div class="credit">Application créée par<br><b>Pierre Manimou</b><br>📞 620 34 39 73</div>
   </aside>
   <main id="view"></main>
 </div>
@@ -601,7 +614,7 @@ function pdfSection(doc,title,head,body,opts={}){
 }
 function pdfFinish(doc,name){
   const n=doc.getNumberOfPages();
-  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(clean(S.settings.shop)+' — page '+i+'/'+n,105,290,{align:'center'});doc.setTextColor(0)}
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(clean(S.settings.shop)+' — page '+i+'/'+n,105,286,{align:'center'});doc.text('Application créée par Pierre Manimou — 620 34 39 73',105,291,{align:'center'});doc.setTextColor(0)}
   doc.save(name);toast('PDF téléchargé');
 }
 const RIGHT={halign:'right'};
@@ -735,6 +748,9 @@ function vSet(){
   <div class="card"><h3>🔒 Code propriétaire</h3>
     <p class="mut" style="margin-top:0">Avec un code, les vendeurs ne voient ni les prix d'achat ni les bénéfices : ils peuvent seulement vendre et voir les ventes du jour. Le propriétaire déverrouille avec son code.</p>
     <div class="row"><input id="s_pin" type="password" inputmode="numeric" placeholder="${st.pin?'Nouveau code':'Choisir un code (4 chiffres ou plus)'}" style="width:min(300px,100%)"><button class="b" onclick="setPin()">${st.pin?'Changer le code':'Activer le code'}</button>${st.pin?'<button class="b ghost" onclick="clearPin()">Supprimer le code</button>':''}</div></div>
+  <div class="card"><h3>📜 À propos et licence</h3>
+    <p style="margin:0 0 6px">Application créée par <b>Pierre Manimou</b> · 📞 620 34 39 73</p>
+    <p class="mut" style="margin:0">Licence d'utilisation réservée à la boutique <b>M.A.S Cosmétique</b>. Toute copie, revente ou partage à une autre personne ou boutique est interdit.<br>Numéro d'appareil : <b>${esc(getLic().id)}</b> · Licence activée ✔</p></div>
   <div class="card"><h3>💾 Sauvegarde des données</h3>
     <p class="mut" style="margin-top:0">Les données sont enregistrées sur cet ordinateur, dans ce navigateur. Faites une sauvegarde régulièrement (par exemple chaque semaine) et gardez le fichier sur une clé USB ou dans un autre endroit sûr.${st.lastBackup?'<br>Dernière sauvegarde : <b>'+new Date(st.lastBackup).toLocaleString('fr-FR')+'</b>':''}</p>
     <div class="row"><button class="b" onclick="exportBackup()">⬇ Sauvegarder</button><label class="b ghost" style="margin:0;cursor:pointer">⬆ Restaurer un fichier<input type="file" accept=".json" id="s_imp" style="display:none"></label><button class="b red" onclick="resetAll()">Tout effacer</button></div></div>`;
@@ -773,8 +789,64 @@ function resetAll(){
     S=defaults();save();owner=true;cart=[];view='home';render();
   });
 }
+/* ============ Filigrane ============ */
+function wmURL(){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300"><text x="230" y="150" text-anchor="middle" transform="rotate(-24 230 150)" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#3a1030" fill-opacity="0.075">Créé par Pierre Manimou · 620 34 39 73</text></svg>';
+  return 'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")';
+}
+function ensureWM(){
+  let w=document.getElementById('wm');
+  if(!w){w=document.createElement('div');w.id='wm';document.body.appendChild(w)}
+  w.style.backgroundImage=wmURL();w.style.display='block';w.style.opacity='1';w.style.visibility='visible';
+}
+setInterval(ensureWM,2500);
+/* ============ Licence (réservée à la boutique) ============ */
+const LIC_KEY='mas_license_v1';
+const PUBKEY={"kty":"EC","crv":"P-256","x":"DrUgxeEEozaqk2CLiA2UphrpGVWahNdRVlMXE6Q6LU8","y":"0lnuNnAqZUu9857-FXrDdNMn_PNafDCqZUBg6f4-Wqw"};
+function getLic(){
+  let l={};try{l=JSON.parse(localStorage.getItem(LIC_KEY)||'{}')||{}}catch(e){}
+  if(!l.id){
+    const a=new Uint8Array(12),al='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';crypto.getRandomValues(a);
+    let t='';a.forEach(x=>t+=al[x%32]);l.id=t.slice(0,4)+'-'+t.slice(4,8)+'-'+t.slice(8,12);
+    try{localStorage.setItem(LIC_KEY,JSON.stringify(l))}catch(e){}
+  }
+  return l;
+}
+function b64uBytes(s){s=s.trim().replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function licenseOK(){
+  try{
+    const l=getLic();if(!l.code)return false;
+    const key=await crypto.subtle.importKey('jwk',PUBKEY,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64uBytes(l.code),new TextEncoder().encode('MAS|'+l.id));
+  }catch(e){return false}
+}
+function showActivation(){
+  const l=getLic();
+  const msg=encodeURIComponent("Bonjour Pierre, je demande le code d'activation de M.A.S Cosmétique. Numéro d'appareil : "+l.id);
+  const d=document.createElement('div');d.id='lic';
+  d.innerHTML=`<div class="box"><img class="lg" src="${LOGO_DEFAULT}" alt=""><h2>Activation requise</h2>
+  <p class="mut" style="margin:0 0 6px">Cette application est réservée à la boutique <b>M.A.S Cosmétique</b>. Pour l'activer sur cet ordinateur, envoyez ce numéro d'appareil à <b>Pierre Manimou</b> (📞 620 34 39 73) et vous recevrez votre code.</p>
+  <div class="id">${esc(l.id)}</div>
+  <div class="row" style="justify-content:center;margin-bottom:12px"><button class="b ghost sm" id="licCopy">Copier le numéro</button><a class="b sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/224620343973?text=${msg}">Demander par WhatsApp</a></div>
+  <label style="text-align:left">Code d'activation reçu</label><textarea id="licCode" placeholder="Collez ici le code reçu"></textarea>
+  <div class="row end" style="margin-top:12px"><button class="b" id="licOk" style="width:100%">Activer l'application</button></div>
+  <p class="mut" id="licMsg" style="margin:10px 0 0;font-size:13px"></p></div>`;
+  document.body.appendChild(d);ensureWM();
+  $('#licCopy').onclick=()=>{try{navigator.clipboard.writeText(l.id);toast('Numéro copié')}catch(e){toast('Sélectionnez le numéro et copiez-le',true)}};
+  $('#licOk').onclick=async()=>{
+    const c=$('#licCode').value.trim();if(!c){$('#licMsg').textContent='Collez le code reçu.';return}
+    const cur=getLic();cur.code=c;localStorage.setItem(LIC_KEY,JSON.stringify(cur));
+    if(!(window.crypto&&crypto.subtle)){$('#licMsg').textContent="Navigateur non compatible : ouvrez l'application depuis son adresse https.";return}
+    if(await licenseOK()){d.remove();startApp();toast('Application activée. Merci !')}
+    else{cur.code='';localStorage.setItem(LIC_KEY,JSON.stringify(cur));$('#licMsg').textContent="Code incorrect. Vérifiez qu'il est collé en entier, sans espace en trop.";$('#licMsg').style.color='var(--bad)'}
+  };
+}
 /* ============ Démarrage ============ */
-render();
+function startApp(){ensureWM();render()}
+(async()=>{
+  ensureWM();
+  if(await licenseOK())startApp();else showActivation();
+})();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
