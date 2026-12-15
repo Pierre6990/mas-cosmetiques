@@ -1,5 +1,0 @@
-M.A.S COSMETIQUE - Fichiers pour GitHub Pages
-
-Envoyez ces 5 fichiers a la racine du depot GitHub :
-index.html, manifest.json, sw.js, icon-192.png, icon-512.png
-(ne pas envoyer ce fichier LISEZMOI.txt, il est facultatif)
