@@ -1,4 +1,4 @@
-const CACHE = 'mas-cosmetique-v3';
+const CACHE = 'mas-cosmetique-v4';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const LIBS = ['zxing.min.js', 'jspdf.min.js', 'autotable.min.js'];
 self.addEventListener('install', e => {
@@ -10,6 +10,7 @@ self.addEventListener('install', e => {
         try { const r = await fetch(path); if (r.ok) { await c.put(path, r); break; } } catch (e) {}
       }
     }
+    try { const r = await fetch('./catalogue.js'); if (r.ok) await c.put('./catalogue.js', r); } catch (e) {}
     await self.skipWaiting();
   })());
 });

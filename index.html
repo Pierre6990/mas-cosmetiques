@@ -429,8 +429,9 @@ function validateSale(){
 let prodQ='';
 function vProd(){
   $('#view').innerHTML=`
-  <div class="row sp"><h2>Produits</h2><div class="row"><button class="b" onclick="scanCamera(c=>startAddByCode(c))">📷 Scanner pour ajouter</button><button class="b ghost" onclick="editProd()">+ Nouveau produit</button></div></div>
+  <div class="row sp"><h2>Produits</h2><div class="row"><button class="b" onclick="scanCamera(c=>startAddByCode(c))">📷 Scanner pour ajouter</button><button class="b ghost" onclick="editProd()">+ Nouveau produit</button><label class="b ghost" style="margin:0;cursor:pointer" title="Importer une liste de produits (fichier CSV)">⬆ Importer<input type="file" accept=".csv,.txt" id="imp_p" style="display:none"></label><button class="b ghost" onclick="csvTemplate()" title="Télécharger le modèle de fichier">Modèle</button></div></div>
   <div class="card"><input class="search" id="pq" placeholder="🔍 Rechercher un produit… ou scanner / taper un code-barres puis Entrée" value="${esc(prodQ)}" autocomplete="off"><div id="ptab" style="margin-top:12px;overflow:auto"></div></div>`;
+  $('#imp_p').onchange=importProducts;
   $('#pq').oninput=e=>{prodQ=e.target.value;drawProd()};
   $('#pq').onkeydown=e=>{if(e.key==='Enter'){const c=prodQ.trim();if(looksLikeCode(c)){prodQ='';e.target.value='';drawProd();startAddByCode(c)}}};
   drawProd();
@@ -467,6 +468,76 @@ function editProd(id,preset){
   });
   const upd=()=>{const b=num(dlg.querySelector('#f_buy').value),s=num(dlg.querySelector('#f_sell').value);dlg.querySelector('#mg').innerHTML=s>0?`Bénéfice par unité : <b class="${s-b<0?'red':'green'}">${money(s-b)}</b>${b>0?' ('+Math.round((s-b)/b*100)+' % sur le prix d\'achat)':''}`:''};
   dlg.querySelector('#f_buy').oninput=upd;dlg.querySelector('#f_sell').oninput=upd;upd();
+}
+/* ============ Import de produits (CSV) ============ */
+function parseCSV(text){
+  text=text.replace(/^\ufeff/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const delim=[';','\t',','].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===delim){row.push(cur);cur=''}
+    else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+    else if(c!=='\r')cur+=c;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows.filter(r=>r.some(x=>String(x).trim()!==''));
+}
+function colIndex(head){
+  const h=head.map(x=>norm(x).replace(/[^a-z0-9]/g,''));
+  const find=(...k)=>h.findIndex(x=>k.some(y=>x===y||x.startsWith(y)));
+  return{name:find('nom','produit','designation','name'),cat:find('categorie','cat'),code:find('code','ean','barcode'),
+    buy:find('prixdachat','prixachat','achat','pa'),sell:find('prixdevente','prixvente','vente','pv'),stock:find('stock','qte','quantite')};
+}
+function toInt(v){
+  let t=String(v||'').replace(/[^\d.,-]/g,'');
+  if(/^\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,'');
+  return Math.round(num(t));
+}
+function csvTemplate(){
+  const L=[['Nom','Catégorie','Code-barres',"Prix d'achat",'Prix de vente','Stock'],['Crème karité visage','Soins','6001234567899','20000','35000','10']];
+  download('Modele-import-produits.csv','\ufeff'+L.map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+}
+function importProducts(e){
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const rows=parseCSV(String(fr.result));
+    if(rows.length<2){toast('Fichier vide ou illisible',true);return}
+    const ix=colIndex(rows[0]);
+    if(ix.name<0||ix.sell<0){toast('Colonnes « Nom » et « Prix de vente » introuvables',true);return}
+    const items=[],seen=new Set();let invalid=0,dupFile=0,badCode=0;
+    rows.slice(1).forEach(r=>{
+      const g=i=>i>=0?String(r[i]??'').trim():'';
+      const name=g(ix.name),sell=toInt(g(ix.sell));
+      if(!name||sell<=0){invalid++;return}
+      let code=g(ix.code).replace(/\s/g,'');
+      if(/^\d(\.\d+)?e\+\d+$/i.test(code)){code='';badCode++}
+      const key=code||norm(name);
+      if(seen.has(key)){dupFile++;return}seen.add(key);
+      items.push({name,cat:g(ix.cat),barcode:code,buy:toInt(g(ix.buy)),sell,stock:Math.max(0,toInt(g(ix.stock)))});
+    });
+    const matchOf=it=>S.products.find(p=>(it.barcode&&p.barcode===it.barcode)||norm(p.name)===norm(it.name));
+    const news=items.filter(i=>!matchOf(i)),olds=items.filter(i=>matchOf(i));
+    if(!items.length){toast('Aucun produit valide dans ce fichier',true);return}
+    const warn=[invalid?invalid+' ligne(s) ignorée(s) (nom ou prix de vente manquant)':'',dupFile?dupFile+' doublon(s) dans le fichier':'',badCode?badCode+' code(s)-barres abîmé(s) par Excel (importés sans code)':''].filter(Boolean);
+    modal('Importer des produits',`
+      <p style="margin:0 0 8px"><b>${news.length}</b> nouveau(x) produit(s)${olds.length?` · <b>${olds.length}</b> déjà enregistré(s)`:''}</p>
+      ${news.length?`<div style="max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:12px"><table><tr><th>Produit</th><th class="n">Vente</th><th class="n">Stock</th></tr>${news.slice(0,40).map(i=>`<tr><td>${esc(i.name)}${i.barcode?`<div class="mut" style="font-size:12px">▮ ${esc(i.barcode)}</div>`:''}</td><td class="n">${money(i.sell)}</td><td class="n">${i.stock}</td></tr>`).join('')}</table></div>${news.length>40?`<div class="mut" style="font-size:13px">… et ${news.length-40} autre(s)</div>`:''}`:''}
+      ${olds.length?`<label>Produits déjà enregistrés</label><select id="im_mode"><option value="skip">Les ignorer (ne rien changer)</option><option value="upd">Mettre à jour leurs prix et remplacer leur stock</option></select>`:''}
+      ${warn.length?`<p class="mut" style="font-size:13px;margin:10px 0 0">⚠️ ${warn.map(esc).join('<br>⚠️ ')}</p>`:''}`,
+    'Importer',d=>{
+      const mode=olds.length?d.querySelector('#im_mode').value:'skip';
+      news.forEach(i=>S.products.push({id:uid(),name:i.name,cat:i.cat,barcode:i.barcode,buy:i.buy,sell:i.sell,stock:i.stock,min:3}));
+      let upd=0;
+      if(mode==='upd')olds.forEach(i=>{const p=matchOf(i);p.buy=i.buy;p.sell=i.sell;p.stock=i.stock;if(i.cat)p.cat=i.cat;if(i.barcode&&!p.barcode)p.barcode=i.barcode;upd++});
+      save();toast(news.length+' produit(s) ajouté(s)'+(upd?' · '+upd+' mis à jour':''));render();
+    });
+  };
+  fr.readAsText(f);
 }
 function restock(id){
   const p=S.products.find(x=>x.id===id);
@@ -842,7 +913,36 @@ function showActivation(){
   };
 }
 /* ============ Démarrage ============ */
-function startApp(){ensureWM();render()}
+/* Catalogue de produits préparé par Pierre (fichier catalogue.js) : ajouté une seule fois à chaque appareil */
+function loadCatalogue(){
+  return new Promise(res=>{
+    let done=false;const end=()=>{if(!done){done=true;res()}};
+    const sc=document.createElement('script');sc.src='catalogue.js';sc.onload=end;sc.onerror=end;
+    document.head.appendChild(sc);setTimeout(end,4000);
+  });
+}
+function applyCatalogue(){
+  const C=window.CATALOGUE;if(!Array.isArray(C)||!C.length)return;
+  if(!S.catalog)S.catalog={};
+  let add=0,upd=0;
+  C.forEach(it=>{
+    if(!it||!it.name)return;
+    const key=String(it.k||it.code||norm(it.name)),rev=it.rev||1,have=S.catalog[key];
+    const code=String(it.code||'');
+    if(have===undefined){
+      S.catalog[key]=rev;
+      const m=S.products.find(p=>p.catalogKey===key||(code&&p.barcode===code)||norm(p.name)===norm(it.name));
+      if(m){if(!m.catalogKey)m.catalogKey=key;return}
+      S.products.push({id:uid(),name:it.name,cat:it.cat||'',barcode:code,buy:Math.round(it.pa||0),sell:Math.round(it.pv||0),stock:Math.max(0,Math.floor(it.qty||0)),min:3,catalogKey:key});add++;
+    }else if(rev>have){
+      S.catalog[key]=rev;
+      const p=S.products.find(x=>x.catalogKey===key);
+      if(p){p.name=it.name;if(it.cat)p.cat=it.cat;if(code)p.barcode=code;p.buy=Math.round(it.pa||0);p.sell=Math.round(it.pv||0);upd++}   /* le stock n'est jamais modifié */
+    }
+  });
+  if(add||upd){save();setTimeout(()=>toast((add?add+' produit(s) ajouté(s) au catalogue':'')+(add&&upd?' · ':'')+(upd?upd+' mis à jour':'')),400)}
+}
+async function startApp(){await loadCatalogue();applyCatalogue();ensureWM();render()}
 (async()=>{
   ensureWM();
   if(await licenseOK())startApp();else showActivation();
