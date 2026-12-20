@@ -1,4 +1,5 @@
 /* Catalogue des produits - M.A.S Cosmétique (créé par Pierre Manimou) */
+window.CATALOGUE_RESET=1;
 window.CATALOGUE=[
 {"k": "6181100530063", "name": "Caro White crème PM", "cat": "Crème", "code": "6181100530063", "pa": 13500, "pv": 15000, "qty": 2, "rev": 1},
 {"k": "vaseline-hb-400ml", "name": "Vaseline Healthy Bright lait 400ml PM", "cat": "Lait", "code": "8901030841125", "pa": 30000, "pv": 35000, "qty": 2, "rev": 2},

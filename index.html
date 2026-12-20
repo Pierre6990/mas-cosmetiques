@@ -923,6 +923,7 @@ function loadCatalogue(){
 }
 function applyCatalogue(){
   const C=window.CATALOGUE;if(!Array.isArray(C)||!C.length)return;
+  if(window.CATALOGUE_RESET&&S.catalogReset!==window.CATALOGUE_RESET&&!S.sales.length){S.products=[];S.catalog={};S.catalogReset=window.CATALOGUE_RESET}   /* remise à neuf unique, seulement tant qu'aucune vente n'est enregistrée */
   if(!S.catalog)S.catalog={};
   let add=0,upd=0;
   C.forEach(it=>{
